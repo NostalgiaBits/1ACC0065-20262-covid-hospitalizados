@@ -5,7 +5,7 @@ import type { EstadoNodo } from './tipos'
 // colores de los graficos: series validadas para daltonismo; estados solo para riesgo y salud
 export const SERIE = { a: '#257de0', b: '#f47230', c: '#00b894' }
 export const ESTADO = { bien: '#0aac23', alerta: '#fbb315', critico: '#dc3c3d' }
-export const EJES = { rejilla: '#ebe7df', eje: '#c9c4ba', tinta: '#55606c' }
+export const EJES = { rejilla: '#e1e8e5', eje: '#b9c4c0', tinta: '#55606c' }
 
 export function Logo({ tam = 34 }: { tam?: number }) {
   return (
@@ -16,11 +16,10 @@ export function Logo({ tam = 34 }: { tam?: number }) {
   )
 }
 
-export function Cabecera({ ceja, titulo, texto, extra }: { ceja: string; titulo: string; texto?: ReactNode; extra?: ReactNode }) {
+export function Cabecera({ titulo, texto, extra }: { ceja?: string; titulo: string; texto?: ReactNode; extra?: ReactNode }) {
   return (
     <header className="cabecera" data-entra>
       <div>
-        <div className="ceja">{ceja}</div>
         <h1>{titulo}</h1>
         {texto && <p className="lede">{texto}</p>}
       </div>
@@ -113,13 +112,13 @@ export function CienPersonas({ detectadas }: { detectadas: number }) {
 
 // topologia en estrella: la API al centro y los nodos alrededor; con pulsos mientras se entrena
 export function Estrella({ nodos, activo }: { nodos: EstadoNodo[]; activo: boolean }) {
-  const W = 460
+  const W = 400
   const H = 250
   const cx = W / 2
   const cy = 128
   const pos = [
-    { x: 74, y: 52 },
-    { x: W - 74, y: 52 },
+    { x: 66, y: 52 },
+    { x: W - 66, y: 52 },
     { x: cx, y: H - 30 },
   ]
   const lista = nodos.length ? nodos : [0, 1, 2].map((i) => ({ dir: `nodo${i + 1}`, nodo: `nodo${i + 1}`, activo: false } as EstadoNodo))
@@ -139,14 +138,14 @@ export function Estrella({ nodos, activo }: { nodos: EstadoNodo[]; activo: boole
       <g>
         <rect x={cx - 80} y={cy - 24} width="160" height="48" rx="10" fill="#17202a" />
         <text x={cx} y={cy - 3} textAnchor="middle" fill="#fff" fontSize="13" fontWeight="600">API coordinadora</text>
-        <text x={cx} y={cy + 14} textAnchor="middle" fill="#9fb0bf" fontSize="11">suma gradientes · escribe w</text>
+        <text x={cx} y={cy + 14} textAnchor="middle" fill="#9fb0bf" fontSize="14">suma gradientes · escribe w</text>
       </g>
       {lista.slice(0, 3).map((n, i) => (
         <g key={n.dir + 'n'}>
           <rect x={pos[i].x - 60} y={pos[i].y - 22} width="120" height="44" rx="10" fill="#fff" stroke={n.activo ? ESTADO.bien : ESTADO.critico} strokeWidth="2" />
           <circle cx={pos[i].x - 46} cy={pos[i].y - 6} r="4" fill={n.activo ? ESTADO.bien : ESTADO.critico} />
-          <text x={pos[i].x - 36} y={pos[i].y - 2} fill="#17202a" fontSize="13" fontWeight="600">{n.nodo || `nodo${i + 1}`}</text>
-          <text x={pos[i].x - 50} y={pos[i].y + 14} fill="#55606c" fontSize="11">
+          <text x={pos[i].x - 36} y={pos[i].y - 2} fill="#17202a" fontSize="14" fontWeight="600">{n.nodo || `nodo${i + 1}`}</text>
+          <text x={pos[i].x - 50} y={pos[i].y + 14} fill="#55606c" fontSize="15">
             {!n.activo ? 'sin respuesta' : n.peticiones ? `${fmt(n.peticiones)} gradientes` : `listo · ${fmt(n.filas)} filas`}
           </text>
         </g>

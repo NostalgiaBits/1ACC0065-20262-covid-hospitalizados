@@ -84,7 +84,7 @@ export default function PanelAdmin() {
               {(m?.nodos ?? []).map((n) => (
                 <tr key={n.dir}>
                   <td><b>{n.nodo || '—'}</b></td>
-                  <td className="mono" style={{ fontSize: '0.8rem' }}>{n.dir}</td>
+                  <td className="mono" style={{ fontSize: '0.88rem' }}>{n.dir}</td>
                   <td>
                     <span className={`etiqueta ${n.activo ? 'bien' : 'critico'}`}>{n.activo ? 'activo' : 'sin respuesta'}</span>
                   </td>
@@ -138,9 +138,9 @@ export default function PanelAdmin() {
             <ResponsiveContainer>
               <LineChart data={historial} margin={{ right: 12 }}>
                 <CartesianGrid stroke={EJES.rejilla} vertical={false} />
-                <XAxis dataKey="hora" minTickGap={48} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} />
-                <YAxis unit=" ms" width={64} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} axisLine={false} />
-                <Tooltip />
+                <XAxis dataKey="hora" minTickGap={48} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} />
+                <YAxis unit=" ms" width={64} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} axisLine={false} />
+                <Tooltip itemStyle={{ color: '#17202a' }} />
                 <Legend iconType="circle" />
                 <Line dataKey="p50" name="p50" stroke={SERIE.a} strokeWidth={2} dot={false} isAnimationActive={false} />
                 <Line dataKey="p95" name="p95" stroke={SERIE.b} strokeWidth={2} dot={false} isAnimationActive={false} />

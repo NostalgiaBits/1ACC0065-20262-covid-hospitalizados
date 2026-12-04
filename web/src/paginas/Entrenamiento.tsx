@@ -91,9 +91,9 @@ export default function Entrenamiento() {
             <ResponsiveContainer>
               <LineChart data={curva} margin={{ right: 16 }}>
                 <CartesianGrid stroke={EJES.rejilla} vertical={false} />
-                <XAxis dataKey="epoca" type="number" domain={[1, vivo?.epocas ?? 'auto']} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} />
-                <YAxis domain={['auto', 'auto']} tickFormatter={(v) => Number(v).toFixed(3)} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} axisLine={false} width={56} />
-                <Tooltip formatter={(v) => Number(v).toFixed(6)} labelFormatter={(l) => `Época ${l}`} />
+                <XAxis dataKey="epoca" type="number" domain={[1, vivo?.epocas ?? 'auto']} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} />
+                <YAxis domain={['auto', 'auto']} tickFormatter={(v) => Number(v).toFixed(3)} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} axisLine={false} width={56} />
+                <Tooltip itemStyle={{ color: '#17202a' }} formatter={(v) => Number(v).toFixed(6)} labelFormatter={(l) => `Época ${l}`} />
                 <Line dataKey="perdida" name="Pérdida (entropía cruzada)" stroke={SERIE.a} dot={false} strokeWidth={2} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>

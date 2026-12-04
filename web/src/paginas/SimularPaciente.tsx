@@ -147,15 +147,15 @@ export default function SimularPaciente() {
                 <ResponsiveContainer>
                   <BarChart data={factores} layout="vertical" margin={{ left: 8, right: 48 }} barCategoryGap={8}>
                     <CartesianGrid stroke={EJES.rejilla} horizontal={false} />
-                    <XAxis type="number" domain={[0, 'auto']} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} />
-                    <YAxis type="category" dataKey="nombre" width={170} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} />
-                    <Tooltip formatter={(v) => fmt(Number(v), 2)} cursor={{ fill: '#f3f1ec' }} />
+                    <XAxis type="number" domain={[0, 'auto']} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} />
+                    <YAxis type="category" dataKey="nombre" width={170} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} />
+                    <Tooltip itemStyle={{ color: '#17202a' }} formatter={(v) => fmt(Number(v), 2)} cursor={{ fill: '#eaf0ee' }} />
                     <ReferenceLine x={1} stroke="#17202a" />
                     <Bar dataKey="odds_ratio" name="Odds ratio" radius={[0, 4, 4, 0]}>
                       {factores.map((f) => (
                         <Cell key={f.variable} fill={f.odds_ratio >= 1 ? ESTADO.critico : ESTADO.bien} />
                       ))}
-                      <LabelList dataKey="odds_ratio" position="right" formatter={(v) => `×${fmt(Number(v), 2)}`} style={{ fontSize: 12, fill: '#17202a' }} />
+                      <LabelList dataKey="odds_ratio" position="right" formatter={(v) => `×${fmt(Number(v), 2)}`} style={{ fontSize: 13, fill: '#17202a' }} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>

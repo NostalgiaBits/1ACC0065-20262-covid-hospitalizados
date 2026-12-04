@@ -17,9 +17,9 @@ function Comparacion({ titulo, datos, linea }: { titulo: string; datos: (Grupo &
           {linea ? (
             <LineChart data={datos} margin={{ right: 12 }}>
               <CartesianGrid stroke={EJES.rejilla} vertical={false} />
-              <XAxis dataKey="nombre" stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} />
-              <YAxis tickFormatter={porcentaje} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} axisLine={false} width={48} />
-              <Tooltip formatter={(v) => pct(Number(v))} />
+              <XAxis dataKey="nombre" stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} />
+              <YAxis tickFormatter={porcentaje} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} axisLine={false} width={48} />
+              <Tooltip itemStyle={{ color: '#17202a' }} formatter={(v) => pct(Number(v))} />
               <Legend iconType="circle" />
               <Line dataKey="tasa_real" name="Mortalidad real" stroke={SERIE.a} strokeWidth={2} dot={{ r: 4 }} />
               <Line dataKey="riesgo_medio" name="Riesgo estimado" stroke={SERIE.b} strokeWidth={2} dot={{ r: 4 }} />
@@ -27,9 +27,9 @@ function Comparacion({ titulo, datos, linea }: { titulo: string; datos: (Grupo &
           ) : (
             <BarChart data={datos} barGap={2} barCategoryGap="28%">
               <CartesianGrid stroke={EJES.rejilla} vertical={false} />
-              <XAxis dataKey="nombre" stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} />
-              <YAxis tickFormatter={porcentaje} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} axisLine={false} width={48} />
-              <Tooltip formatter={(v) => pct(Number(v))} cursor={{ fill: '#f3f1ec' }} />
+              <XAxis dataKey="nombre" stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} />
+              <YAxis tickFormatter={porcentaje} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} axisLine={false} width={48} />
+              <Tooltip itemStyle={{ color: '#17202a' }} formatter={(v) => pct(Number(v))} cursor={{ fill: '#eaf0ee' }} />
               <Legend iconType="circle" />
               <Bar dataKey="tasa_real" name="Mortalidad real" fill={SERIE.a} radius={[4, 4, 0, 0]} />
               <Bar dataKey="riesgo_medio" name="Riesgo estimado" fill={SERIE.b} radius={[4, 4, 0, 0]} />

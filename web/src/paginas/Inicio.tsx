@@ -73,9 +73,9 @@ export default function Inicio() {
             <ResponsiveContainer>
               <BarChart data={im?.por_edad ?? []} barGap={2} barCategoryGap="28%">
                 <CartesianGrid stroke={EJES.rejilla} vertical={false} />
-                <XAxis dataKey="grupo" stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} />
-                <YAxis tickFormatter={(v) => `${Math.round(v * 100)} %`} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 12 }} tickLine={false} axisLine={false} width={48} />
-                <Tooltip formatter={(v) => pct(Number(v))} cursor={{ fill: '#f3f1ec' }} />
+                <XAxis dataKey="grupo" stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} />
+                <YAxis tickFormatter={(v) => `${Math.round(v * 100)} %`} stroke={EJES.eje} tick={{ fill: EJES.tinta, fontSize: 13 }} tickLine={false} axisLine={false} width={48} />
+                <Tooltip itemStyle={{ color: '#17202a' }} formatter={(v) => pct(Number(v))} cursor={{ fill: '#eaf0ee' }} />
                 <Legend iconType="circle" />
                 <Bar dataKey="tasa_real" name="Mortalidad real" fill={SERIE.a} radius={[4, 4, 0, 0]} />
                 <Bar dataKey="riesgo_medio" name="Riesgo estimado por el modelo" fill={SERIE.b} radius={[4, 4, 0, 0]} />

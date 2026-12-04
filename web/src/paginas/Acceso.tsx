@@ -39,7 +39,6 @@ export default function Acceso() {
           </div>
         </div>
         <div data-entra>
-          <div className="ceja">Apoyo a la decisión en admisión hospitalaria</div>
           <h1>¿A qué pacientes con COVID-19 conviene vigilar más de cerca desde que ingresan?</h1>
           <p className="lede">
             SmartLife estima el riesgo de fallecimiento con lo que se sabe al ingreso: edad, sexo, dosis de vacuna previas, región y
