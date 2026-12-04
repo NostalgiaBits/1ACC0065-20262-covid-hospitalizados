@@ -75,6 +75,7 @@ services:
       MONGO_URI: mongodb://172.20.0.20:27017
       MONGO_DB: covid
       REDIS_ADDR: 172.20.0.21:6379
+      CORS_ORIGENES: "http://localhost:3000"
     volumes:
       - ./data:/app/data:ro
     ports:
@@ -88,6 +89,20 @@ services:
     networks:
       my_network:
         ipv4_address: 172.20.0.10
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    environment:
+      API_URL: http://172.20.0.10:8080
+      PUERTO: "3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+    networks:
+      my_network:
+        ipv4_address: 172.20.0.30
 networks:
   my_network:
     driver: bridge

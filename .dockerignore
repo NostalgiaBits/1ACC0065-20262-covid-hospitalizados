@@ -8,3 +8,5 @@ postman
 venv
 bench/salidas
 *.exe
+web/node_modules
+web/dist
