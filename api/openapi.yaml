@@ -214,3 +214,47 @@ paths:
       responses:
         "200": { description: OK }
         "401": { description: Falta el token }
+  /impacto:
+    get:
+      tags: [Impacto social]
+      summary: Impacto del modelo vigente sobre los 28 644 pacientes reales de prueba (por edad, dosis, periodo y departamento)
+      responses:
+        "200": { description: OK }
+        "503": { description: No hay conjunto de prueba cargado }
+  /simular:
+    post:
+      tags: [Impacto social]
+      summary: Escenario de vacunación (pacientes desde cierta edad con al menos k dosis) y fallecimientos esperados antes y después
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                edad_minima: { type: integer, default: 60, minimum: 0, maximum: 120 }
+                dosis: { type: integer, default: 3, minimum: 1, maximum: 3 }
+                fabricante: { type: string, default: PFIZER }
+      responses:
+        "200": { description: Resultado del escenario; es una asociación observada, no un efecto causal }
+        "400": { description: Parámetros inválidos }
+  /logs:
+    get:
+      tags: [Cluster]
+      summary: Últimas líneas del log de la API (requiere rol admin)
+      security: [{ bearer: [] }]
+      parameters:
+        - { name: limite, in: query, schema: { type: integer, default: 100, maximum: 200 } }
+      responses:
+        "200": { description: OK }
+        "401": { description: Falta el token }
+        "403": { description: Se requiere rol admin }
+  /ws:
+    get:
+      tags: [Tiempo real]
+      summary: "WebSocket (ws://). Mensajes JSON {tipo, datos, hora}: hola, metricas (cada 2 s), entrenamiento_inicio, entrenamiento_epoca, entrenamiento_fin, entrenamiento_error y log (solo admin)"
+      parameters:
+        - { name: token, in: query, required: true, description: "JWT de /login (el navegador no puede enviar Authorization en un WebSocket)", schema: { type: string } }
+      responses:
+        "101": { description: Conexión actualizada a WebSocket }
+        "401": { description: Token inválido o expirado }
+        "403": { description: Origen no permitido por la política CORS }
