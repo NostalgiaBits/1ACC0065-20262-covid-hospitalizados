@@ -136,9 +136,9 @@ export function Estrella({ nodos, activo }: { nodos: EstadoNodo[]; activo: boole
         </g>
       ))}
       <g>
-        <rect x={cx - 80} y={cy - 24} width="160" height="48" rx="10" fill="#17202a" />
+        <rect x={cx - 90} y={cy - 24} width="180" height="48" rx="10" fill="#17202a" />
         <text x={cx} y={cy - 3} textAnchor="middle" fill="#fff" fontSize="13" fontWeight="600">API coordinadora</text>
-        <text x={cx} y={cy + 14} textAnchor="middle" fill="#9fb0bf" fontSize="14">suma gradientes · escribe w</text>
+        <text x={cx} y={cy + 14} textAnchor="middle" fill="#9fb0bf" fontSize="14">suma los gradientes</text>
       </g>
       {lista.slice(0, 3).map((n, i) => (
         <g key={n.dir + 'n'}>
@@ -146,7 +146,7 @@ export function Estrella({ nodos, activo }: { nodos: EstadoNodo[]; activo: boole
           <circle cx={pos[i].x - 46} cy={pos[i].y - 6} r="4" fill={n.activo ? ESTADO.bien : ESTADO.critico} />
           <text x={pos[i].x - 36} y={pos[i].y - 2} fill="#17202a" fontSize="14" fontWeight="600">{n.nodo || `nodo${i + 1}`}</text>
           <text x={pos[i].x - 50} y={pos[i].y + 14} fill="#55606c" fontSize="15">
-            {!n.activo ? 'sin respuesta' : n.peticiones ? `${fmt(n.peticiones)} gradientes` : `listo · ${fmt(n.filas)} filas`}
+            {!n.activo ? 'sin respuesta' : n.peticiones ? `${fmt(n.peticiones)} gradientes` : 'listo'}
           </text>
         </g>
       ))}

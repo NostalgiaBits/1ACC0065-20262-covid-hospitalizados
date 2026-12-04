@@ -165,7 +165,7 @@ th { text-align: left; color: var(--tinta-2); font-weight: 500; font-size: 0.84r
 td { border-bottom: 1px solid #e8eeec; padding: 9px 10px; }
 tbody tr { transition: background 0.12s; }
 tbody tr:hover { background: #f4f8f7; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .barrita { height: 6px; background: #e8eeec; border-radius: 99px; overflow: hidden; }
 .barrita > div { height: 100%; border-radius: 99px; transition: width 0.4s; }
 .progreso { height: 6px; background: #dfe7e4; border-radius: 99px; overflow: hidden; }
