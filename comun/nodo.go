@@ -23,6 +23,8 @@ func AtenderNodo(conn net.Conn, d *Datos, nombre string, workers int) {
 		res := Respuesta{Nodo: nombre, Filas: len(d.X)}
 		switch pet.Op {
 		case "info", "salud":
+			uso := UsoRecursos()
+			res.Uso = &uso
 		case "gradiente":
 			if pet.Ini < 0 || pet.Fin > len(d.X) || pet.Ini > pet.Fin || len(pet.Pesos) != len(d.Nombres) {
 				res.Error = "rango o pesos invalidos"
@@ -35,7 +37,7 @@ func AtenderNodo(conn net.Conn, d *Datos, nombre string, workers int) {
 		res.Ms = float64(time.Since(inicio).Microseconds()) / 1000
 		if pet.Op == "gradiente" {
 			log.Printf("%s: gradiente filas [%d, %d) en %.1f ms", nombre, pet.Ini, pet.Fin, res.Ms)
-		} else {
+		} else if pet.Op == "info" {
 			log.Printf("%s: %s desde %s", nombre, pet.Op, c.Remota())
 		}
 		if err := c.Enviar(res); err != nil {

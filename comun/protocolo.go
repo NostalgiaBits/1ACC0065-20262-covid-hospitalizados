@@ -21,6 +21,7 @@ type Respuesta struct {
 	Grad    []float64 `json:"grad,omitempty"`
 	Perdida float64   `json:"perdida"`
 	Ms      float64   `json:"ms"`
+	Uso     *Recursos `json:"uso,omitempty"`
 	Error   string    `json:"error,omitempty"`
 }
 
