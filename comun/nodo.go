@@ -34,7 +34,7 @@ func AtenderNodo(conn net.Conn, d *Datos, nombre string, workers int) {
 		default:
 			res.Error = "operacion desconocida: " + pet.Op
 		}
-		res.Ms = float64(time.Since(inicio).Microseconds()) / 1000
+		res.Ms = float64(time.Since(inicio).Nanoseconds()) / 1e6
 		if pet.Op == "gradiente" {
 			log.Printf("%s: gradiente filas [%d, %d) en %.1f ms", nombre, pet.Ini, pet.Fin, res.Ms)
 		} else if pet.Op == "info" {

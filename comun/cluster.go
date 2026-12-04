@@ -108,7 +108,7 @@ func (c *Cluster) Estado() []EstadoNodo {
 			inicio := time.Now()
 			res, err := c.pedir(i, Peticion{Op: "salud"})
 			estados[i] = EstadoNodo{Dir: c.Dirs[i], Nodo: res.Nodo, Activo: err == nil, Filas: res.Filas,
-				MsCalculo: float64(time.Since(inicio).Microseconds()) / 1000, Uso: res.Uso}
+				MsCalculo: float64(time.Since(inicio).Nanoseconds()) / 1e6, Uso: res.Uso}
 			if err != nil {
 				estados[i].UltimoError = err.Error()
 			}
@@ -234,11 +234,11 @@ func (c *Cluster) Entrenar(nodos, dim, epocas int, tasa float64, informe func(Pr
 		perdida /= float64(n)
 		r.Perdidas = append(r.Perdidas, perdida)
 		if informe != nil {
-			informe(Progreso{Epoca: e + 1, Epocas: epocas, Perdida: perdida, Ms: float64(time.Since(inicio).Microseconds()) / 1000,
+			informe(Progreso{Epoca: e + 1, Epocas: epocas, Perdida: perdida, Ms: float64(time.Since(inicio).Nanoseconds()) / 1e6,
 				Reasignaciones: r.Reasignaciones, Nodos: append([]EstadoNodo(nil), r.Nodos...)})
 		}
 	}
 	r.Pesos = w
-	r.Ms = float64(time.Since(inicio).Microseconds()) / 1000
+	r.Ms = float64(time.Since(inicio).Nanoseconds()) / 1e6
 	return r, nil
 }

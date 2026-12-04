@@ -182,7 +182,7 @@ func (pb *Poblacion) calcular(m *comun.Modelo, version int) *Impacto {
 	im.PorPeriodo = agrupar(pb.pacientes, prob, umbral, func(p pacienteReal) string { return p.Periodo },
 		[]string{"2020-S1", "2020-S2", "2021-S1", "2021-S2", "2022+"})
 	im.PorDepartamento = agrupar(pb.pacientes, prob, umbral, func(p pacienteReal) string { return p.Departamento }, nil)
-	im.Ms = redondear(float64(time.Since(inicio).Microseconds()) / 1000)
+	im.Ms = redondear(float64(time.Since(inicio).Nanoseconds()) / 1e6)
 	pb.cache, pb.version = im, version
 	return im
 }
@@ -253,7 +253,7 @@ func (s *Servidor) simular(w http.ResponseWriter, r *http.Request) {
 		"pacientes_afectados": len(cambiados), "fallecidos_esperados_antes": math.Round(totalAntes),
 		"fallecidos_esperados_despues": math.Round(totalDespues), "fallecimientos_evitables": math.Round(totalAntes - totalDespues),
 		"reduccion_pct": redondear(100 * (totalAntes - totalDespues) / math.Max(1, totalAntes)),
-		"ms":            redondear(float64(time.Since(inicio).Microseconds()) / 1000),
+		"ms":            redondear(float64(time.Since(inicio).Nanoseconds()) / 1e6),
 		"advertencia": "Estimacion basada en la asociacion observada entre vacunacion previa y mortalidad en los datos del MINSA; " +
 			"no es un efecto causal ni reemplaza un estudio clinico."})
 }

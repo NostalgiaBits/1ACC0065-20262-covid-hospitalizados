@@ -75,7 +75,7 @@ func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rw := &registro{ResponseWriter: w, estado: http.StatusOK}
 	defer func() {
 		if r.URL.Path != "/salud" {
-			log.Printf("%s %s %d %.2f ms", r.Method, r.URL.Path, rw.estado, float64(time.Since(inicio).Microseconds())/1000)
+			log.Printf("%s %s %d %.3f ms", r.Method, r.URL.Path, rw.estado, float64(time.Since(inicio).Nanoseconds())/1e6)
 		}
 	}()
 	cab := w.Header()
@@ -282,7 +282,7 @@ func (s *Servidor) predecir(w http.ResponseWriter, r *http.Request) {
 		s.store.CacheSet(clave, datos)
 	}
 	res.Cache = map[bool]string{true: "hit", false: "miss"}[hit]
-	res.LatenciaMs = float64(time.Since(inicio).Microseconds()) / 1000
+	res.LatenciaMs = float64(time.Since(inicio).Nanoseconds()) / 1e6
 	w.Header().Set("X-Latencia-ms", strconv.FormatFloat(res.LatenciaMs, 'f', 3, 64))
 	responder(w, http.StatusOK, res)
 
