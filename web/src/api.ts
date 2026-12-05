@@ -66,8 +66,11 @@ export async function api<T>(ruta: string, cuerpo?: unknown, metodo?: string): P
   return datos as T
 }
 
+// miles con espacio fino y decimales con punto, como en el informe: 28 644 · 76.5
 export const fmt = (n: number | undefined, dec = 0) =>
-  n === undefined || n === null || Number.isNaN(n) ? '—' : n.toLocaleString('es-PE', { minimumFractionDigits: dec, maximumFractionDigits: dec })
+  n === undefined || n === null || Number.isNaN(n)
+    ? '—'
+    : n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace(/,/g, ' ')
 
 export const pct = (x: number | undefined, dec = 1) => (x === undefined ? '—' : `${fmt(x * 100, dec)} %`)
 

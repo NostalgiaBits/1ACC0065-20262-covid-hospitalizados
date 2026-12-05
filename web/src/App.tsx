@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router-dom'
+import { Logo } from './comunes'
 import { useSesion } from './sesion'
 import { useTiempoReal } from './tiempoReal'
 import Acceso from './paginas/Acceso'
@@ -9,19 +10,29 @@ import ImpactoSocial from './paginas/ImpactoSocial'
 import Entrenamiento from './paginas/Entrenamiento'
 import PanelAdmin from './paginas/PanelAdmin'
 
-function EstadoWS() {
-  const { conexion } = useTiempoReal()
-  const clase = conexion === 'conectado' ? 'ok' : conexion === 'conectando' ? 'medio' : 'mal'
-  const texto = conexion === 'conectado' ? 'Tiempo real conectado' : conexion === 'conectando' ? 'Conectando…' : 'Sin conexión en vivo'
-  return <span className={`pildora ${clase}`}>{texto}</span>
+function EstadoVivo() {
+  const { conexion, metricas } = useTiempoReal()
+  if (conexion !== 'conectado')
+    return <span className={`etiqueta ${conexion === 'conectando' ? 'alerta' : 'critico'}`}>{conexion === 'conectando' ? 'Conectando…' : 'Sin datos en vivo'}</span>
+  return (
+    <span className="etiqueta bien viva">
+      En vivo · {metricas ? `${metricas.nodos_activos}/${metricas.nodos.length} nodos` : 'conectado'}
+    </span>
+  )
 }
 
 function SoloAdmin({ children }: { children: ReactNode }) {
   const { sesion } = useSesion()
   if (sesion?.rol !== 'admin')
-    return <div className="error">Esta sección es solo para administradores. La API también la protege (responde 403).</div>
+    return (
+      <div className="error" data-entra>
+        Esta sección es solo para administradores. La API también la protege: responde 403 a un usuario sin ese rol.
+      </div>
+    )
   return <>{children}</>
 }
+
+const enlace = ({ isActive }: { isActive: boolean }) => (isActive ? 'activo' : '')
 
 export default function App() {
   const { sesion, salir } = useSesion()
@@ -31,42 +42,42 @@ export default function App() {
 
   return (
     <div className="app">
-      <aside className="lateral">
-        <div className="marca">
-          <div className="logo">SL</div>
+      <aside className="riel">
+        <NavLink to="/" className="marca" aria-label="SmartLife, inicio">
+          <Logo />
           <div>
             <b>SmartLife</b>
-            <small>Riesgo COVID-19 hospitalario</small>
+            <small>Riesgo COVID-19 al ingreso</small>
           </div>
-        </div>
-        <nav className="menu">
-          <NavLink to="/" end className={({ isActive }) => (isActive ? 'activo' : '')}>Inicio</NavLink>
-          <NavLink to="/simular" className={({ isActive }) => (isActive ? 'activo' : '')}>Simular paciente</NavLink>
-          <NavLink to="/impacto" className={({ isActive }) => (isActive ? 'activo' : '')}>Impacto social</NavLink>
+        </NavLink>
+        <nav className="menu" aria-label="Secciones">
+          <NavLink to="/" end className={enlace}><span>01</span>Inicio</NavLink>
+          <NavLink to="/simular" className={enlace}><span>02</span>Evaluar un paciente</NavLink>
+          <NavLink to="/impacto" className={enlace}><span>03</span>Impacto social</NavLink>
           {admin && (
             <>
-              <span className="seccion">Administración</span>
-              <NavLink to="/entrenamiento" className={({ isActive }) => (isActive ? 'activo' : '')}>Entrenamiento distribuido</NavLink>
-              <NavLink to="/admin" className={({ isActive }) => (isActive ? 'activo' : '')}>Panel del clúster</NavLink>
+              <div className="grupo">Administración</div>
+              <NavLink to="/entrenamiento" className={enlace}><span>04</span>Entrenar el modelo</NavLink>
+              <NavLink to="/admin" className={enlace}><span>05</span>Clúster y métricas</NavLink>
             </>
           )}
         </nav>
-        <div className="usuario">
+        <div className="sesion">
+          <EstadoVivo />
           <div className="email">{sesion.email}</div>
-          <div style={{ margin: '6px 0 10px' }}>
-            <span className={`pildora ${admin ? 'medio' : 'ok'}`}>{admin ? 'Administrador' : 'Usuario'}</span>
+          <div className="fila entre">
+            <span className={`etiqueta ${admin ? 'alerta' : 'neutra'}`}>{admin ? 'Administrador' : 'Usuario'}</span>
+            <button
+              className="boton sec"
+              style={{ minHeight: 36, padding: '0 12px' }}
+              onClick={() => {
+                salir()
+                navegar('/')
+              }}
+            >
+              Salir
+            </button>
           </div>
-          <EstadoWS />
-          <button
-            className="boton sec"
-            style={{ width: '100%', marginTop: 10 }}
-            onClick={() => {
-              salir()
-              navegar('/')
-            }}
-          >
-            Cerrar sesión
-          </button>
         </div>
       </aside>
       <main className="contenido">

@@ -1,4 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { fmt } from '../api'
+import { Cifras, Logo, useDatos } from '../comunes'
+import type { Impacto } from '../tipos'
 import { useSesion } from '../sesion'
 
 export default function Acceso() {
@@ -9,6 +12,7 @@ export default function Acceso() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  const { datos: im } = useDatos<Impacto>('/impacto')
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -28,32 +32,34 @@ export default function Acceso() {
     <div className="acceso">
       <section className="lado">
         <div className="marca">
-          <div className="logo">SL</div>
+          <Logo tam={38} />
           <div>
             <b>SmartLife</b>
-            <small>Riesgo COVID-19 hospitalario</small>
+            <small>Riesgo COVID-19 al ingreso</small>
           </div>
         </div>
-        <h1>¿A qué pacientes conviene vigilar más de cerca desde el ingreso?</h1>
-        <p>
-          Estimamos la probabilidad de fallecimiento de un paciente hospitalizado por COVID-19 a partir de su edad, sexo,
-          vacunación previa, región y momento de la pandemia, con un modelo entrenado en un clúster distribuido sobre más de un
-          millón de registros del MINSA.
-        </p>
-        <ul>
-          <li>Predicción en menos de 100 ms, con los factores que la explican.</li>
-          <li>Impacto social medido sobre 28 644 pacientes reales.</li>
-          <li>Entrenamiento distribuido en 3 nodos, visible en tiempo real.</li>
-        </ul>
-        <div className="aviso" style={{ background: 'rgba(255,255,255,.08)', color: '#f6dcae' }}>
-          Herramienta de apoyo para priorizar vigilancia y recursos. No reemplaza el juicio clínico ni debe usarse para negar
-          atención.
+        <div data-entra>
+          <h1>¿A qué pacientes con COVID-19 conviene vigilar más de cerca desde que ingresan?</h1>
+          <p className="lede">
+            SmartLife estima el riesgo de fallecimiento con lo que se sabe al ingreso: edad, sexo, dosis de vacuna previas, región y
+            momento de la pandemia. El modelo aprendió de las hospitalizaciones registradas por el MINSA y se entrena en un clúster
+            de tres nodos.
+          </p>
+        </div>
+        <div className="pila" style={{ gap: 14 }}>
+          <Cifras
+            items={[
+              { t: 'Pacientes reales evaluados', v: im ? fmt(im.pacientes) : '—', s: 'nunca vistos al entrenar' },
+              { t: 'Fallecimientos detectados', v: im ? <>{fmt(im.pct_detectados, 1)}<small>%</small></> : '—', s: 'estaban entre los priorizados' },
+              { t: 'Respuesta de la API', v: <>&lt; 5<small>ms</small></>, s: 'p99 medido; límite 100 ms' },
+            ]}
+          />
+          <div className="aviso">Orienta la vigilancia y los recursos. No reemplaza el juicio clínico ni sirve para negar atención.</div>
         </div>
       </section>
       <section className="formulario">
-        <form onSubmit={enviar} className="panel">
-          <h2>{modo === 'ingresar' ? 'Ingresar' : 'Crear cuenta'}</h2>
-          <div className="segmentos">
+        <form onSubmit={enviar}>
+          <div className="segmentos" style={{ alignSelf: 'flex-start' }}>
             <button type="button" className={modo === 'ingresar' ? 'sel' : ''} onClick={() => setModo('ingresar')}>
               Ingresar
             </button>
@@ -61,18 +67,19 @@ export default function Acceso() {
               Crear cuenta
             </button>
           </div>
+          <h2 style={{ fontSize: '1.4rem' }}>{modo === 'ingresar' ? 'Ingresa a tu cuenta' : 'Crea tu cuenta'}</h2>
           {modo === 'registrar' && (
             <label className="campo">
               Nombre
-              <input value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+              <input value={nombre} onChange={(e) => setNombre(e.target.value)} required autoComplete="name" />
             </label>
           )}
           <label className="campo">
             Email
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" />
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" placeholder="nombre@hospital.pe" />
           </label>
           <label className="campo">
-            Contraseña
+            Contraseña {modo === 'registrar' && <span className="nota">(mínimo 8 caracteres)</span>}
             <input
               type="password"
               value={password}
@@ -83,12 +90,12 @@ export default function Acceso() {
             />
           </label>
           {error && <div className="error">{error}</div>}
-          <button className="boton" disabled={enviando}>
+          <button className="boton ancho" disabled={enviando}>
             {enviando ? 'Validando…' : modo === 'ingresar' ? 'Ingresar' : 'Crear cuenta e ingresar'}
           </button>
           <p className="nota">
-            Las cuentas nuevas tienen rol de usuario. El entrenamiento y el panel del clúster requieren rol de administrador
-            (token JWT de 1 hora).
+            Las cuentas nuevas pueden evaluar pacientes y ver el impacto. Entrenar el modelo y ver el clúster requiere rol de
+            administrador. La sesión dura una hora.
           </p>
         </form>
       </section>

@@ -91,6 +91,35 @@ func TestClusterReasignaNodoCaido(t *testing.T) {
 	}
 }
 
+// el nodo cierra la conexion por inactividad: la siguiente peticion reconecta sola y no lo da por caido
+func TestClusterReconectaTrasCierreInactivo(t *testing.T) {
+	d := datosPrueba(300)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { ln.Close() })
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			c := NuevaConexion(conn, time.Second)
+			var pet Peticion
+			c.Recibir(&pet)
+			c.Enviar(Respuesta{Nodo: "inactivo", Filas: len(d.X)})
+			conn.Close() // como si venciera el plazo de inactividad del nodo
+		}
+	}()
+	c := NuevoCluster([]string{ln.Addr().String()}, time.Second)
+	for i := 0; i < 3; i++ {
+		if e := c.Estado(); !e[0].Activo {
+			t.Fatalf("consulta %d: el nodo se dio por caido: %s", i+1, e[0].UltimoError)
+		}
+	}
+}
+
 func TestClusterSinNodos(t *testing.T) {
 	c := NuevoCluster([]string{"127.0.0.1:1"}, time.Second)
 	if _, err := c.Entrenar(1, 2, 1, 0.5, nil); err == nil {

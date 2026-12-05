@@ -22,7 +22,7 @@ import (
 //go:embed openapi.yaml
 var especificacion []byte
 
-const aviso = "Apoya la priorizacion de recursos; no reemplaza el juicio clinico ni debe usarse para negar atencion."
+const aviso = "Apoya la priorización de recursos; no reemplaza el juicio clínico ni debe usarse para negar atención."
 
 type ruta map[string]http.HandlerFunc
 
@@ -204,11 +204,19 @@ func (s *Servidor) login(w http.ResponseWriter, r *http.Request) {
 	if !leerJSON(w, r, &in) {
 		return
 	}
+	cliente := clienteDe(r)
+	if espera, ok := intentos.bloqueado(cliente); ok {
+		w.Header().Set("Retry-After", strconv.Itoa(int(espera.Seconds())+1))
+		fallo(w, "demasiados intentos fallidos; vuelve a intentar en un minuto", http.StatusTooManyRequests)
+		return
+	}
 	u, err := s.autenticar(in.Email, in.Password)
 	if err != nil {
+		intentos.fallo(cliente)
 		fallo(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
+	intentos.exito(cliente)
 	token, expira, err := s.emitirToken(u)
 	if err != nil {
 		fallo(w, "no se pudo emitir el token", http.StatusInternalServerError)

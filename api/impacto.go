@@ -254,6 +254,6 @@ func (s *Servidor) simular(w http.ResponseWriter, r *http.Request) {
 		"fallecidos_esperados_despues": math.Round(totalDespues), "fallecimientos_evitables": math.Round(totalAntes - totalDespues),
 		"reduccion_pct": redondear(100 * (totalAntes - totalDespues) / math.Max(1, totalAntes)),
 		"ms":            redondear(float64(time.Since(inicio).Nanoseconds()) / 1e6),
-		"advertencia": "Estimacion basada en la asociacion observada entre vacunacion previa y mortalidad en los datos del MINSA; " +
-			"no es un efecto causal ni reemplaza un estudio clinico."})
+		"advertencia": "Estimación basada en la asociación observada entre vacunación previa y mortalidad en los datos del MINSA; " +
+			"no es un efecto causal ni reemplaza un estudio clínico."})
 }

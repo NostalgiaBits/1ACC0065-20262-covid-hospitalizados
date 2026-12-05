@@ -52,17 +52,23 @@ func NuevoCluster(dirs []string, timeout time.Duration) *Cluster {
 	return &Cluster{Dirs: dirs, Timeout: timeout, conns: make([]*Conexion, len(dirs)), turno: make([]sync.Mutex, len(dirs))}
 }
 
-func (c *Cluster) conexion(i int) (*Conexion, error) {
+// devuelve la conexion guardada o abre una nueva (nueva = true). El dial va fuera de c.mu: un nodo caido
+// no debe frenar a los demas; turno[i] ya garantiza que solo una goroutine conecta al nodo i.
+func (c *Cluster) conexion(i int) (*Conexion, bool, error) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.conns[i] == nil {
-		conn, err := Conectar(c.Dirs[i], c.Timeout)
-		if err != nil {
-			return nil, err
-		}
-		c.conns[i] = conn
+	guardada := c.conns[i]
+	c.mu.Unlock()
+	if guardada != nil {
+		return guardada, false, nil
 	}
-	return c.conns[i], nil
+	conn, err := Conectar(c.Dirs[i], c.Timeout)
+	if err != nil {
+		return nil, false, err
+	}
+	c.mu.Lock()
+	c.conns[i] = conn
+	c.mu.Unlock()
+	return conn, true, nil
 }
 
 func (c *Cluster) descartar(i int) {
@@ -74,27 +80,33 @@ func (c *Cluster) descartar(i int) {
 	}
 }
 
-// una peticion a un nodo; si la conexion falla se descarta para reconectar luego
+// una peticion a un nodo. Si falla una conexion guardada (el nodo la cerro por inactividad) se reconecta
+// y se reintenta una vez; si falla una conexion recien abierta, el nodo esta caido.
 func (c *Cluster) pedir(i int, pet Peticion) (Respuesta, error) {
 	c.turno[i].Lock()
 	defer c.turno[i].Unlock()
-	conn, err := c.conexion(i)
-	if err != nil {
-		return Respuesta{}, err
+	for {
+		conn, nueva, err := c.conexion(i)
+		if err != nil {
+			return Respuesta{}, err
+		}
+		var res Respuesta
+		err = conn.Enviar(pet)
+		if err == nil {
+			err = conn.Recibir(&res)
+		}
+		if err != nil {
+			c.descartar(i)
+			if nueva {
+				return res, err
+			}
+			continue
+		}
+		if res.Error != "" {
+			return res, errors.New(res.Error)
+		}
+		return res, nil
 	}
-	var res Respuesta
-	if err := conn.Enviar(pet); err != nil {
-		c.descartar(i)
-		return res, err
-	}
-	if err := conn.Recibir(&res); err != nil {
-		c.descartar(i)
-		return res, err
-	}
-	if res.Error != "" {
-		return res, errors.New(res.Error)
-	}
-	return res, nil
 }
 
 // consulta el estado de todos los nodos en paralelo
