@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "CC65 TF · PC4 · API COVID hospitalizados",
-    "description": "Pruebas de la API coordinadora (Go): predicción < 100 ms con caché Redis, usuarios con JWT, entrenamiento distribuido en el clúster TCP y consultas a MongoDB. Ejecutar en orden (Run collection); para la prueba de latencia, ejecutar la carpeta 3 con 50 iteraciones.",
+    "name": "CC65 TF · TB2 · SmartLife (API, seguridad e interfaz)",
+    "description": "Pruebas de la entrega final: predicción < 100 ms con caché Redis, usuarios con JWT, entrenamiento distribuido en el clúster TCP, consultas a MongoDB, impacto social y simulador de escenarios, políticas de seguridad (CORS con lista blanca, cabeceras, límite de intentos de login, WebSocket con token, logs solo para admin) y la interfaz en Docker. Ejecutar en orden (Run collection).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -17,7 +17,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Responde en menos de 100 ms\", () => pm.expect(pm.response.responseTime).to.be.below(100));",
                   "const r = pm.response.json();",
                   "pm.test(\"API en línea\", () => pm.expect(r.estado).to.eql(\"ok\"));",
                   "pm.test(\"MongoDB y Redis conectados\", () => { pm.expect(r.mongo).to.be.true; pm.expect(r.redis).to.be.true; });",
@@ -790,7 +789,7 @@
           }
         },
         {
-          "name": "Entrenar · 3 nodos, 100 épocas",
+          "name": "Entrenar · 3 nodos, 1 500 épocas",
           "event": [
             {
               "listen": "test",
@@ -800,7 +799,7 @@
                   "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
                   "pm.test(\"Modelo nuevo\", () => pm.expect(r.version).to.be.above(Number(pm.collectionVariables.get(\"versionInicial\"))));",
-                  "pm.test(\"Los 3 nodos atendieron las 100 épocas\", () => { pm.expect(r.nodos_usados).to.eql(3); r.nodos.forEach(n => pm.expect(n.peticiones).to.eql(100)); });",
+                  "pm.test(\"Los 3 nodos atendieron las 1 500 épocas\", () => { pm.expect(r.nodos_usados).to.eql(3); r.nodos.forEach(n => pm.expect(n.peticiones).to.eql(1500)); });",
                   "pm.test(\"Sin reasignaciones\", () => pm.expect(r.reasignaciones).to.eql(0));",
                   "pm.test(\"AUC sobre la prueba real > 0.8\", () => pm.expect(r.auc).to.be.above(0.8));",
                   "pm.collectionVariables.set(\"versionNueva\", r.version);"
@@ -829,10 +828,10 @@
                 "entrenar"
               ]
             },
-            "description": "El coordinador reparte el gradiente entre los 3 nodos por TCP; el modelo nuevo se guarda en MongoDB y Redis.",
+            "description": "El coordinador reparte el gradiente entre los 3 nodos por TCP (1 500 épocas, ~20 s); el avance por época se difunde por WebSocket y el modelo nuevo se guarda en MongoDB y Redis.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"epocas\": 100,\n  \"tasa\": 1.0,\n  \"nodos\": 3\n}",
+              "raw": "{\n  \"epocas\": 1500,\n  \"tasa\": 1.0,\n  \"nodos\": 3\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1060,6 +1059,486 @@
               ]
             },
             "description": "Latencias de /predecir (p50, p95, p99), caché y conteos de MongoDB y Redis."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Impacto social",
+      "item": [
+        {
+          "name": "Impacto sobre los pacientes reales de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"28 644 pacientes reales del conjunto de prueba\", () => pm.expect(r.pacientes).to.eql(28644));",
+                  "pm.test(\"El modelo detecta más del 70 % de los fallecidos\", () => pm.expect(r.pct_detectados).to.be.above(70));",
+                  "pm.test(\"Grupos por edad, dosis, periodo y departamento\", () => { [\"por_edad\", \"por_dosis\", \"por_periodo\", \"por_departamento\"].forEach(k => pm.expect(r[k]).to.be.an(\"array\").that.is.not.empty); });",
+                  "pm.test(\"Aviso de uso responsable\", () => pm.expect(r.aviso).to.include(\"juicio clínico\"));",
+                  "console.log(`Priorizados ${r.priorizados}, fallecidos detectados ${r.fallecidos_detectados} de ${r.fallecidos} (${r.pct_detectados} %), umbral ${r.umbral}`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/impacto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "impacto"
+              ]
+            },
+            "description": "¿A quién prioriza el modelo y cuántos fallecidos habría detectado? Agrupa los 28 644 pacientes reales de data/test.csv."
+          }
+        },
+        {
+          "name": "Simular · ≥ 60 años con 3 dosis Pfizer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Menos fallecimientos esperados en el escenario\", () => pm.expect(r.fallecidos_esperados_despues).to.be.below(r.fallecidos_esperados_antes));",
+                  "pm.test(\"Reducción mayor al 30 %\", () => pm.expect(r.reduccion_pct).to.be.above(30));",
+                  "pm.test(\"Advierte que es asociación, no causalidad\", () => pm.expect(r.advertencia).to.include(\"no es un efecto causal\"));",
+                  "console.log(`Antes ${r.fallecidos_esperados_antes} -> después ${r.fallecidos_esperados_despues}: ${r.fallecimientos_evitables} evitables (${r.reduccion_pct} %)`);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/simular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simular"
+              ]
+            },
+            "description": "Escenario: todos los pacientes de 60 años o más con 3 dosis previas de Pfizer. Se recodifica y se predice en paralelo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"edad_minima\": 60,\n  \"dosis\": 3,\n  \"fabricante\": \"PFIZER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Simular · parámetros inválidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Error en JSON\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/simular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "simular"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"edad_minima\": 60,\n  \"dosis\": 9,\n  \"fabricante\": \"NINGUNA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Políticas de seguridad",
+      "item": [
+        {
+          "name": "Cabeceras de seguridad y CORS permitido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({key: \"Origin\", value: \"http://localhost:3000\"});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"nosniff\", () => pm.expect(pm.response.headers.get(\"X-Content-Type-Options\")).to.eql(\"nosniff\"));",
+                  "pm.test(\"X-Frame-Options DENY\", () => pm.expect(pm.response.headers.get(\"X-Frame-Options\")).to.eql(\"DENY\"));",
+                  "pm.test(\"Referrer-Policy\", () => pm.expect(pm.response.headers.get(\"Referrer-Policy\")).to.eql(\"no-referrer\"));",
+                  "pm.test(\"CORS solo para el origen de la interfaz\", () => pm.expect(pm.response.headers.get(\"Access-Control-Allow-Origin\")).to.eql(\"http://localhost:3000\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/salud",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "salud"
+              ]
+            },
+            "description": "La API responde con cabeceras de seguridad y solo autoriza por CORS los orígenes de la lista blanca (CORS_ORIGENES)."
+          }
+        },
+        {
+          "name": "CORS · origen no permitido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({key: \"Origin\", value: \"http://sitio-ajeno.example\"});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Sin Access-Control-Allow-Origin para un origen ajeno\", () => pm.expect(pm.response.headers.has(\"Access-Control-Allow-Origin\")).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/salud",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "salud"
+              ]
+            },
+            "description": "Un navegador en otro dominio no puede leer la respuesta."
+          }
+        },
+        {
+          "name": "CORS · preflight de origen no permitido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({key: \"Origin\", value: \"http://sitio-ajeno.example\"});",
+                  "pm.request.headers.upsert({key: \"Access-Control-Request-Method\", value: \"POST\"});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error en JSON\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "OPTIONS",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/predecir",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "predecir"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Logs · usuario sin rol admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Error en JSON\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenUsuario}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/logs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logs"
+              ]
+            },
+            "description": "El registro de la API solo lo ve el administrador."
+          }
+        },
+        {
+          "name": "Logs · administrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Últimas líneas del registro\", () => pm.expect(r).to.be.an(\"array\").that.is.not.empty);",
+                  "pm.test(\"Registra método, ruta, código y latencia\", () => pm.expect(r.join(\"\\n\")).to.match(/(GET|POST) \\/\\S+ \\d{3} [\\d.]+ ms/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/logs?limite=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "logs"
+              ],
+              "query": [
+                {
+                  "key": "limite",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "WebSocket · sin token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Error en JSON\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ws",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ws"
+              ]
+            },
+            "description": "El canal en tiempo real exige el JWT (?token=); también valida el origen."
+          }
+        },
+        {
+          "name": "Login · bloqueo tras 5 intentos fallidos",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// cliente simulado: una IP de documentación distinta en cada corrida (no bloquea al resto de la colección)",
+                  "const ip = \"203.0.113.\" + (1 + Math.floor(Math.random() * 250));",
+                  "pm.request.headers.upsert({key: \"X-Forwarded-For\", value: ip});",
+                  "const intento = {url: pm.environment.get(\"baseUrl\") + \"/login\", method: \"POST\",",
+                  "  header: {\"Content-Type\": \"application/json\", \"X-Forwarded-For\": ip},",
+                  "  body: {mode: \"raw\", raw: JSON.stringify({email: pm.environment.get(\"adminEmail\"), password: \"incorrecta\"})}};",
+                  "for (let i = 0; i < 5; i++) pm.sendRequest(intento, () => {});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 429\", () => pm.response.to.have.status(429));",
+                  "pm.test(\"Error en JSON\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));",
+                  "pm.test(\"Cabecera Retry-After\", () => pm.expect(Number(pm.response.headers.get(\"Retry-After\"))).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Cinco contraseñas incorrectas en un minuto desde el mismo cliente: el sexto intento recibe 429 con Retry-After.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Interfaz web en Docker",
+      "item": [
+        {
+          "name": "SPA servida por el contenedor ui",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Página de la SPA\", () => pm.expect(pm.response.text()).to.include(\"<div id=\\\"root\\\">\"));",
+                  "pm.test(\"Content-Security-Policy\", () => pm.expect(pm.response.headers.get(\"Content-Security-Policy\")).to.include(\"default-src 'self'\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{uiUrl}}/",
+              "host": [
+                "{{uiUrl}}"
+              ],
+              "path": []
+            },
+            "description": "El contenedor ui (puerto 3000) sirve la interfaz React compilada."
+          }
+        },
+        {
+          "name": "API a través del proxy de la interfaz",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Código 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 100 ms\", () => pm.expect(pm.response.responseTime).to.be.below(100));",
+                  "pm.test(\"El proxy llega a la API\", () => pm.expect(pm.response.json().estado).to.eql(\"ok\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{uiUrl}}/api/salud",
+              "host": [
+                "{{uiUrl}}"
+              ],
+              "path": [
+                "api",
+                "salud"
+              ]
+            },
+            "description": "El navegador solo habla con el puerto 3000; el contenedor ui reenvía /api y /ws a la API."
           }
         }
       ]
