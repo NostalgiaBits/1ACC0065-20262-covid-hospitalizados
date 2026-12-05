@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"io"
 	"log"
 	"net/http"
 	"os"
@@ -37,6 +38,11 @@ type Servidor struct {
 
 	entrenando sync.Mutex
 	metricas   *Metricas
+
+	hub       *Hub
+	bitacora  *Bitacora
+	poblacion *Poblacion
+	origenes  map[string]bool
 }
 
 func main() {
@@ -44,7 +50,14 @@ func main() {
 	if err != nil {
 		log.Fatal("codebook: ", err)
 	}
-	s := &Servidor{cb: cb, metricas: NuevasMetricas()}
+	s := &Servidor{cb: cb, metricas: NuevasMetricas(), hub: NuevoHub(), origenes: map[string]bool{}}
+	s.bitacora = &Bitacora{hub: s.hub}
+	log.SetOutput(io.MultiWriter(os.Stderr, s.bitacora))
+	for _, o := range strings.Split(entorno("CORS_ORIGENES", "http://localhost:3000,http://localhost:5173"), ",") {
+		if o = strings.TrimSpace(o); o != "" {
+			s.origenes[o] = true
+		}
+	}
 
 	s.secreto = []byte(os.Getenv("JWT_SECRETO"))
 	if len(s.secreto) == 0 {
@@ -72,7 +85,11 @@ func main() {
 		} else {
 			log.Printf("prueba: %d filas reales", len(s.test.X))
 		}
+		if s.poblacion, err = CargarPoblacion(ruta, cb); err != nil {
+			log.Println("AVISO: sin poblacion para /impacto:", err)
+		}
 	}
+	go s.difundirMetricas(2 * time.Second)
 
 	puerto := entorno("PUERTO", "8080")
 	log.Printf("API en :%s · nodos %v · mongo %v · redis %v · modelo v%d (%s)",

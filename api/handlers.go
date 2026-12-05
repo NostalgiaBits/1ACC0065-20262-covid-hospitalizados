@@ -1,12 +1,15 @@
 package main
 
 import (
+	"bufio"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"math"
 	"mime"
+	"net"
 	"net/http"
 	"sort"
 	"strconv"
@@ -35,6 +38,10 @@ func (s *Servidor) rutas() map[string]ruta {
 		"/entrenar":       {"POST": s.protegido("admin", s.entrenar)},
 		"/entrenamientos": {"GET": s.protegido("", s.verEntrenamientos)},
 		"/predicciones":   {"GET": s.protegido("", s.verPredicciones)},
+		"/impacto":        {"GET": s.verImpacto},
+		"/simular":        {"POST": s.simular},
+		"/logs":           {"GET": s.protegido("admin", s.verLogs)},
+		"/ws":             {"GET": s.ws},
 		"/openapi.yaml":   {"GET": s.openapi},
 		"/docs":           {"GET": s.docs},
 	}
@@ -47,19 +54,48 @@ type registro struct {
 
 func (r *registro) WriteHeader(c int) { r.estado = c; r.ResponseWriter.WriteHeader(c) }
 
+// el WebSocket necesita tomar la conexion TCP
+func (r *registro) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	h, ok := r.ResponseWriter.(http.Hijacker)
+	if !ok {
+		return nil, nil, errors.New("la conexion no admite upgrade")
+	}
+	r.estado = http.StatusSwitchingProtocols
+	return h.Hijack()
+}
+
+// sin cabecera Origin (Postman, curl, otro servicio) se permite; desde un navegador solo los origenes de CORS_ORIGENES
+func (s *Servidor) origenPermitido(origen string) bool {
+	return origen == "" || s.origenes[origen]
+}
+
 // un solo handler con enrutado a mano
 func (s *Servidor) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	inicio := time.Now()
 	rw := &registro{ResponseWriter: w, estado: http.StatusOK}
 	defer func() {
 		if r.URL.Path != "/salud" {
-			log.Printf("%s %s %d %.2f ms", r.Method, r.URL.Path, rw.estado, float64(time.Since(inicio).Microseconds())/1000)
+			log.Printf("%s %s %d %.3f ms", r.Method, r.URL.Path, rw.estado, float64(time.Since(inicio).Nanoseconds())/1e6)
 		}
 	}()
-	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-	w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+	cab := w.Header()
+	cab.Set("X-Content-Type-Options", "nosniff")
+	cab.Set("X-Frame-Options", "DENY")
+	cab.Set("Referrer-Policy", "no-referrer")
+	origen := r.Header.Get("Origin")
+	if origen != "" && s.origenPermitido(origen) {
+		cab.Set("Access-Control-Allow-Origin", origen)
+		cab.Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		cab.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		cab.Set("Access-Control-Expose-Headers", "X-Latencia-ms")
+		cab.Set("Access-Control-Max-Age", "600")
+	}
+	cab.Add("Vary", "Origin")
 	if r.Method == http.MethodOptions {
+		if !s.origenPermitido(origen) {
+			fallo(rw, "origen no permitido por la politica CORS", http.StatusForbidden)
+			return
+		}
 		rw.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -246,7 +282,7 @@ func (s *Servidor) predecir(w http.ResponseWriter, r *http.Request) {
 		s.store.CacheSet(clave, datos)
 	}
 	res.Cache = map[bool]string{true: "hit", false: "miss"}[hit]
-	res.LatenciaMs = float64(time.Since(inicio).Microseconds()) / 1000
+	res.LatenciaMs = float64(time.Since(inicio).Nanoseconds()) / 1e6
 	w.Header().Set("X-Latencia-ms", strconv.FormatFloat(res.LatenciaMs, 'f', 3, 64))
 	responder(w, http.StatusOK, res)
 
@@ -308,12 +344,26 @@ func (s *Servidor) entrenar(w http.ResponseWriter, r *http.Request, c *Claims) {
 	defer s.entrenando.Unlock()
 
 	log.Printf("entrenamiento: %d epocas, tasa %.3f, %d nodos (pedido por %s)", in.Epocas, in.Tasa, in.Nodos, c.Subject)
-	res, err := s.cluster.Entrenar(in.Nodos, s.cb.Dimension(), in.Epocas, in.Tasa, func(e int, p float64) {
-		if e == 1 || e%25 == 0 || e == in.Epocas {
-			log.Printf("  epoca %4d  perdida %.6f", e, p)
+	s.hub.Enviar("entrenamiento_inicio", map[string]any{"epocas": in.Epocas, "tasa": in.Tasa, "nodos": in.Nodos, "usuario": c.Subject}, false)
+	// avance por WebSocket: como mucho unas 20 veces por segundo, con todas las perdidas acumuladas desde el envio anterior
+	var pendientes []float64
+	desde, ultimo := 1, time.Time{}
+	res, err := s.cluster.Entrenar(in.Nodos, s.cb.Dimension(), in.Epocas, in.Tasa, func(p comun.Progreso) {
+		if p.Epoca == 1 || p.Epoca%25 == 0 || p.Epoca == p.Epocas {
+			log.Printf("  epoca %4d  perdida %.6f", p.Epoca, p.Perdida)
+		}
+		pendientes = append(pendientes, p.Perdida)
+		if p.Epoca == p.Epocas || time.Since(ultimo) >= 50*time.Millisecond {
+			s.hub.Enviar("entrenamiento_epoca", struct {
+				comun.Progreso
+				Desde    int       `json:"desde"`
+				Perdidas []float64 `json:"perdidas"`
+			}{p, desde, pendientes}, false)
+			pendientes, desde, ultimo = nil, p.Epoca+1, time.Now()
 		}
 	})
 	if err != nil {
+		s.hub.Enviar("entrenamiento_error", map[string]string{"error": err.Error()}, false)
 		fallo(w, "el cluster no pudo entrenar: "+err.Error(), http.StatusServiceUnavailable)
 		return
 	}
@@ -343,6 +393,7 @@ func (s *Servidor) entrenar(w http.ResponseWriter, r *http.Request, c *Claims) {
 	s.metricas.Entrenamiento()
 	log.Printf("entrenamiento v%d: %.0f ms, perdida %.6f, AUC %.4f, reasignaciones %d", version, res.Ms, e.PerdidaFinal, e.AUC, e.Reasignaciones)
 	e.Perdidas = nil
+	s.hub.Enviar("entrenamiento_fin", e, false)
 	responder(w, http.StatusOK, e)
 }
 
